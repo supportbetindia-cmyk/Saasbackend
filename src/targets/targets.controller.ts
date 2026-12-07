@@ -30,11 +30,12 @@ export class TargetsController {
 
   @Post()
   @RequirePermissions(PERMISSIONS.targetsManage)
-  async set(@CurrentTenant() tenant: ActiveTenant, @CurrentUser() user: AuthUser, @Body() dto: SetTargetDto) {
-    const result = await this.targets.upsert(tenant.id, dto.metric, dto.period, dto.targetValue);
+  @MasterScoped()
+  async set(@CurrentTenant() tenant: ActiveTenant, @CurrentUser() user: AuthUser, @Body() dto: SetTargetDto, @MasterId() masterId?: string) {
+    const result = await this.targets.upsert(tenant.id, dto.metric, dto.period, dto.targetValue, masterId);
     await this.audit.log({
       tenantId: tenant.id, actorUserId: user.id, action: 'target.set',
-      entityType: 'target', entityId: result.id, newValue: dto,
+      entityType: 'target', entityId: result.id, newValue: { ...dto, masterId: masterId ?? '' },
     });
     return result;
   }

@@ -16,13 +16,14 @@ const METRIC_KPI: Record<Metric, 'companyPl' | 'deposits' | 'ftd' | 'newCustomer
 export class TargetsService {
   constructor(private readonly prisma: PrismaService, private readonly dashboard: DashboardService) {}
 
-  async upsert(tenantId: string, metric: string, period: string, targetValue: number) {
+  async upsert(tenantId: string, metric: string, period: string, targetValue: number, masterId?: string) {
     if (!TARGET_METRICS.includes(metric as Metric)) throw new BadRequestException('Invalid metric');
     if (!TARGET_PERIODS.includes(period as (typeof TARGET_PERIODS)[number])) throw new BadRequestException('Invalid period');
+    const mid = masterId ?? ''; // '' = company-wide ("All masters")
     return this.prisma.target.upsert({
-      where: { tenantId_metric_period: { tenantId, metric, period } },
+      where: { tenantId_masterId_metric_period: { tenantId, masterId: mid, metric, period } },
       update: { targetValue },
-      create: { tenantId, metric, period, targetValue },
+      create: { tenantId, masterId: mid, metric, period, targetValue },
     });
   }
 
@@ -33,7 +34,9 @@ export class TargetsService {
 
   /** All targets with live actual, remaining and achievement % (PRD 15). */
   async listWithProgress(tenantId: string, masterId?: string) {
-    const targets = await this.prisma.target.findMany({ where: { tenantId }, orderBy: { metric: 'asc' } });
+    // Show only this master's targets (specific master), or the company-wide ones
+    // ('' sentinel) when viewing All masters.
+    const targets = await this.prisma.target.findMany({ where: { tenantId, masterId: masterId ?? '' }, orderBy: { metric: 'asc' } });
     if (targets.length === 0) return [];
 
     // One dashboard read per distinct period, then pull each metric's current value.

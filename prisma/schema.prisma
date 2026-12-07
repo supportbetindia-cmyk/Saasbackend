@@ -239,13 +239,17 @@ model WhatsappLog {
 model Target {
   id          String   @id @default(uuid())
   tenantId    String   @map("tenant_id")
+  // Which master/branch this target is for. '' (empty) = company-wide (the "All
+  // masters" view). Non-empty = a specific master. Empty sentinel (not null) so the
+  // unique key below works — Postgres treats NULLs as distinct, '' as equal.
+  masterId    String   @default("") @map("master_id")
   metric      String   // profit | deposits | ftd | customers
   period      String   // month | quarter | year
   targetValue Decimal  @map("target_value") @db.Decimal(18, 2)
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  @@unique([tenantId, metric, period])
+  @@unique([tenantId, masterId, metric, period])
   @@map("targets")
   @@schema("saas")
 }

@@ -26,7 +26,7 @@ export class ReportsService {
 
     const [allocations, targets] = await Promise.all([
       this.prisma.allocation.findMany({ where: { tenantId }, orderBy: { createdAt: 'asc' } }),
-      this.prisma.target.findMany({ where: { tenantId, period: 'month' }, orderBy: { metric: 'asc' } }),
+      this.prisma.target.findMany({ where: { tenantId, period: 'month', masterId: masterId ?? '' }, orderBy: { metric: 'asc' } }),
     ]);
     const profit = overview.kpis.companyPl.current;
     return {
